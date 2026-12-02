@@ -1,0 +1,30 @@
+name: 🐛 Bug 报告
+description: 报告一个问题
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么？
+      description: 预期结果和实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重现步骤
+      placeholder: |
+        1. 打开 …
+        2. 点击 …
+        3. 看到 …
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: 本地 / staging / production，浏览器与系统版本
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图或日志
