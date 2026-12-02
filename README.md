@@ -9,7 +9,6 @@
 
 <p>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a855f7?style=flat-square"></a>
-<a href="https://github.com/f1e2n5g/duanju/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/f1e2n5g/duanju/ci.yml?branch=main&style=flat-square&label=CI"></a>
 <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers%20%7C%20D1%20%7C%20R2-F38020?style=flat-square&logo=cloudflare&logoColor=white">
 <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black">
 <img alt="Hono" src="https://img.shields.io/badge/Hono-4-E36002?style=flat-square&logo=hono&logoColor=white">

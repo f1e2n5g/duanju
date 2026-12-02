@@ -20,7 +20,7 @@ pnpm typecheck
 pnpm test
 ```
 
-两项都要通过，CI 会跑同样的检查。
+两项都要通过（`.github/workflows/ci.yml` 会跑同样的检查）。
 
 ## 约定
 
