@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS contents_author_kind_publication ON contents(author_identity_id,kind,publication_status); CREATE INDEX IF NOT EXISTS comments_author_status_thread ON comments(author_identity_id,status,content_id,id,user_id);

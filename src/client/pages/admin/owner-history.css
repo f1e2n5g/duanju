@@ -1,0 +1,28 @@
+.owner-review {min-width:0;container-type:inline-size}
+.owner-review :is(h2,h3,p){margin:0}
+.owner-review header p{margin-top:.4rem}
+.owner-review fieldset{border:0;padding:0;margin:1.2rem 0 0;min-inline-size:0;display:grid;gap:1rem;justify-items:stretch}
+.owner-review fieldset>.btn{justify-self:start}
+.owner-review nav{display:flex;gap:1rem;border-bottom:1px solid var(--line)}
+.owner-review nav button,.owner-review .or-link,.owner-review .or-room{background:transparent;color:var(--text);border:0;cursor:pointer;font:inherit}
+.owner-review nav button{padding:.7rem .2rem;border-bottom:3px solid transparent;color:var(--muted)}
+.owner-review nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:700}
+.owner-review .or-toolbar,.owner-review .or-message,.owner-review .or-pages{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.owner-review .or-toolbar{flex-wrap:wrap}
+.owner-review .or-link{padding:.4rem 0;color:var(--accent);font-size:.85rem}
+.owner-review .or-list{list-style:none;padding:0;margin:0;border-block:1px solid var(--line)}
+.owner-review .or-list li+li{border-top:1px solid var(--line)}
+.owner-review .or-room{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:left;width:100%;gap:.85rem;padding:.9rem .4rem}
+.owner-review .or-room:hover{background:var(--raised)}
+.owner-review .or-content,.owner-review .or-room b,.owner-review .or-case,.owner-review .or-toolbar h3{min-width:0;overflow-wrap:anywhere}
+.owner-review .or-message{align-items:flex-start;padding:1rem .3rem}
+.owner-review .or-meta,.owner-review .or-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.owner-review .or-meta :is(time,small),.owner-review .or-case small{color:var(--muted);font-size:.8rem}
+.owner-review .or-content p,.owner-review .or-case p{white-space:pre-wrap;line-height:1.65;margin:.35rem 0}
+.owner-review .or-actions{flex-shrink:0}
+.owner-review .or-scan{display:grid;grid-template-columns:minmax(0,1fr) 8rem auto;align-items:end;gap:.85rem}
+.owner-review .or-scan label{display:grid;gap:.35rem}
+.owner-review .or-empty,.owner-review .or-case{padding:1rem;background:var(--raised);border-radius:.6rem}
+.owner-review .or-empty{color:var(--muted)}
+.owner-review .or-pages{justify-content:center}
+@container (max-width:580px){.owner-review .or-scan{grid-template-columns:minmax(0,1fr) auto}.owner-review .or-scan label:first-child{grid-column:1/-1}.owner-review .or-message{flex-direction:column;gap:.4rem}.owner-review .or-actions button{min-height:40px}.owner-review .or-meta{gap:.45rem}}

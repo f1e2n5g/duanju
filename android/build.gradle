@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'com.example.duanju'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.example.duanju'
+        minSdk 24
+        targetSdk 35
+        versionCode 2
+        versionName '1.1'
+    }
+}
+

@@ -1,0 +1,124 @@
+// 武凯凯武主群 · Worker 配置
+// 顶层配置只用于本机开发（local），绑定的是 miniflare 本地模拟资源，不连接任何云端数据。
+// staging / production 必须各自完整声明绑定，不依赖继承；尖括号占位符在创建真实资源后替换。
+// 本文件不得写入任何密钥。密钥用 `wrangler secret put <NAME> --env <env>` 写入。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wkkw-web-local",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/media/*", "/uploads/*"]
+  },
+  "vars": {
+    "APP_ENV": "local",
+    "APP_TIMEZONE": "Asia/Shanghai",
+    "PUBLIC_SITE_ORIGIN": "http://localhost:5173",
+    "VIDEO_PROVIDER": "r2_hls",
+    "SESSION_COOKIE_NAME": "wkkw_local_session"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wkkw-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "UPLOAD_BUCKET", "bucket_name": "wkkw-local-uploads" },
+    { "binding": "MEDIA_BUCKET", "bucket_name": "wkkw-local-media" }
+  ],
+  "triggers": { "crons": [] },
+  "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "chat-v1", "new_sqlite_classes": ["ChatRoom"] }],
+  "env": {
+    "staging": {
+      "name": "wkkw-web-staging",
+      "account_id": "<CLOUDFLARE_ACCOUNT_ID>",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": {
+        "binding": "ASSETS",
+        // 不做资源层 SPA 回退：缺失的旧版 /assets/* 直接 404（否则返回首页 HTML 还被标成长期缓存，旧页面整页空白）；
+        // 页面路径的 index.html 回退由 Worker 处理（src/worker/index.ts）
+        "not_found_handling": "none",
+        // 页面与接口先经 Worker（workers.dev 跳转、权限）；带哈希的静态文件直接由资源层返回（不计 Worker 请求、更快）
+        "run_worker_first": ["/*", "!/assets/*"]
+      },
+      "vars": {
+        "APP_ENV": "staging",
+        "APP_TIMEZONE": "Asia/Shanghai",
+        "PUBLIC_SITE_ORIGIN": "https://duanju.example.com",
+        "VIDEO_PROVIDER": "r2_hls",
+        "SESSION_COOKIE_NAME": "__Host-wkkw_stg_session",
+        // 发件地址：example.com 已在 Cloudflare Email Sending 接入（DKIM/SPF 已生效）
+        "EMAIL_FROM": "noreply@example.com",
+        "TURNSTILE_SITE_KEY": "<TURNSTILE_SITE_KEY>",
+        "TURNSTILE_HOSTNAMES": "duanju.example.com",
+        // IP 自动封锁同步目标：Cloudflare 账户 IP 清单 wkkw_blocklist（权杖为 secret CF_LISTS_API_TOKEN）
+        "CF_ACCOUNT_ID": "<CLOUDFLARE_ACCOUNT_ID>",
+        "CF_BLOCKLIST_ID": "<CF_IP_LIST_ID>"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "wkkw-staging",
+          "database_id": "<D1_STAGING_DATABASE_ID>",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "UPLOAD_BUCKET", "bucket_name": "wkkw-staging-uploads" },
+        { "binding": "MEDIA_BUCKET", "bucket_name": "wkkw-staging-media" }
+      ],
+      "routes": [{ "pattern": "duanju.example.com", "custom_domain": true }],
+      // Cloudflare Email Service（发件地址见 vars.EMAIL_FROM）
+      "send_email": [{ "name": "EMAIL" }],
+      // 私信 / 群聊实时推送（每个会话一个实例，休眠 WebSocket）
+      "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
+      "migrations": [{ "tag": "chat-v1", "new_sqlite_classes": ["ChatRoom"] }],
+      "triggers": { "crons": ["*/5 * * * *"] }
+    },
+    "production": {
+      "name": "wkkw-web-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "assets": {
+        "binding": "ASSETS",
+        "not_found_handling": "none",
+        // 与 staging 一致：页面也先经 Worker（HTTPS 跳转、HSTS、敏感路径 404）；带哈希的静态文件直接由资源层返回
+        "run_worker_first": ["/*", "!/assets/*"]
+      },
+      "routes": [{ "pattern": "<正式域名，不含协议>", "custom_domain": true }],
+      "vars": {
+        "APP_ENV": "production",
+        "APP_TIMEZONE": "Asia/Shanghai",
+        "PUBLIC_SITE_ORIGIN": "<完整正式站地址>",
+        "VIDEO_PROVIDER": "r2_hls",
+        "SESSION_COOKIE_NAME": "__Host-wkkw_session"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "wkkw-production",
+          "database_id": "<D1_PRODUCTION_DATABASE_ID>",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "UPLOAD_BUCKET", "bucket_name": "wkkw-production-uploads" },
+        { "binding": "MEDIA_BUCKET", "bucket_name": "wkkw-production-media" }
+      ],
+      // 私信 / 群聊实时推送（每个会话一个实例，休眠 WebSocket）
+      "durable_objects": { "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }] },
+      "migrations": [{ "tag": "chat-v1", "new_sqlite_classes": ["ChatRoom"] }],
+      "triggers": { "crons": ["*/5 * * * *"] }
+    }
+  }
+}

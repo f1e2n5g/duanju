@@ -1,0 +1,200 @@
+openapi: 3.1.0
+info:
+  title: 武凯凯武主群 API
+  version: 0.1.0
+  description: |
+    阶段 A 已实现的接口。所有写请求需同源 Origin 与 JSON 正文；请求 schema 拒绝多余字段（422）。
+    成功：{ data, meta }；失败：{ error: { code, message, details? }, meta }。错误码见 src/shared/errors.ts。
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-wkkw_stg_session }
+  parameters:
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: object, properties: { code: { type: string }, message: { type: string }, details: {} } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    Meta:
+      type: object
+      properties: { request_id: { type: string }, server_time: { type: string, format: date-time }, next_cursor: { type: [string, "null"] }, idempotent_replay: { type: boolean } }
+    RoleSpec:
+      type: object
+      additionalProperties: false
+      required: [role_key, scope_mode]
+      properties:
+        role_key: { enum: [owner, superadmin, content_editor, reviewer, community_moderator, support, auditor] }
+        scope_mode: { enum: [all, series] }
+        series_ids: { type: array, items: { type: string }, maxItems: 50 }
+  responses:
+    Err: { description: 错误, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+paths:
+  /site/bootstrap:
+    get: { summary: 站点品牌与访问模式（访客）, responses: { "200": { description: OK } } }
+  /auth/owner-bootstrap/accept:
+    post:
+      summary: 一次性站主初始化
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [token, login_name, password, display_name], properties: { token: { type: string }, login_name: { type: string }, password: { type: string, minLength: 10 }, display_name: { type: string, maxLength: 30 } } } } } }
+      responses: { "201": { description: 已创建，next_step=mfa_enrollment }, "409": { $ref: "#/components/responses/Err", description: INVITATION_INVALID / OWNER_ALREADY_EXISTS / LOGIN_NAME_TAKEN } }
+  /auth/invitations/accept:
+    post:
+      summary: 接受观众或工作人员邀请（已登录可用当前账号接受工作人员邀请）
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string }, login_name: { type: string }, password: { type: string }, display_name: { type: string } } } } } }
+      responses: { "201": { description: OK }, "409": { $ref: "#/components/responses/Err" } }
+  /auth/sessions:
+    post:
+      summary: 登录（限流；工作人员返回 MFA challenge）
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [login_name, password], properties: { login_name: { type: string }, password: { type: string } } } } } }
+      responses: { "201": { description: "next_step: done | mfa_verify | mfa_enrollment" }, "401": { $ref: "#/components/responses/Err" }, "429": { $ref: "#/components/responses/Err" } }
+  /auth/sessions/current:
+    delete: { summary: 注销, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /auth/mfa/challenges:
+    post: { summary: 为当前密码会话签发 MFA challenge, security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /auth/mfa/verify:
+    post:
+      summary: 提交 TOTP 或恢复码；成功后轮换会话为 MFA 强度
+      security: [{ session: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [challenge_id, code], properties: { challenge_id: { type: string }, code: { type: string } } } } } }
+      responses: { "200": { description: OK }, "401": { $ref: "#/components/responses/Err", description: MFA_INVALID } }
+  /auth/mfa/enrollment:
+    post: { summary: 开始绑定 TOTP（需密码）, security: [{ session: [] }], responses: { "201": { description: "enrollment_id, secret, otpauth_uri" } } }
+  /auth/mfa/confirm:
+    post: { summary: 确认绑定，返回一次性恢复码, security: [{ session: [] }], responses: { "200": { description: recovery_codes } } }
+  /auth/reauth:
+    post: { summary: 敏感操作前重新验证（密码 + TOTP）, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /me:
+    get: { summary: 当前账号、身份与工作人员权限摘要, security: [{ session: [] }], responses: { "200": { description: OK }, "401": { $ref: "#/components/responses/Err" } } }
+  /me/sessions:
+    get: { summary: 登录设备列表, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /me/sessions/{id}:
+    delete: { summary: 退出指定设备, security: [{ session: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/Err" } } }
+  /me/profile:
+    patch: { summary: 修改昵称（expected_version）, security: [{ session: [] }], responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/dashboard:
+    get: { summary: 工作台（按权限裁剪，含服务真实接入状态）, security: [{ session: [] }], responses: { "200": { description: OK }, "401": { $ref: "#/components/responses/Err" }, "403": { $ref: "#/components/responses/Err" } } }
+  /admin/me/permissions:
+    get: { summary: 当前工作人员权限摘要, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/staff:
+    get: { summary: 工作人员列表（staff.invite 或 staff.roles.manage）, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/staff/invitations:
+    get: { summary: 工作人员邀请列表, security: [{ session: [] }], responses: { "200": { description: OK } } }
+    post:
+      summary: 邀请工作人员（staff.invite；站主/超管角色需站主且近期验证）
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [role], properties: { note: { type: string, maxLength: 100 }, role: { $ref: "#/components/schemas/RoleSpec" }, expires_in_hours: { type: integer, minimum: 1, maximum: 72 } } } } } }
+      responses: { "201": { description: invite_url 只返回一次 }, "403": { $ref: "#/components/responses/Err" } }
+  /admin/staff/invitations/{id}:
+    delete: { summary: 撤销未使用的邀请, security: [{ session: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /admin/staff/{id}/roles:
+    patch:
+      summary: 修改角色（近期验证；防自升权；最后站主原子保护；撤销目标全部会话）
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: false, required: [roles, expected_version, reason], properties: { roles: { type: array, items: { $ref: "#/components/schemas/RoleSpec" } }, expected_version: { type: integer }, reason: { type: string, minLength: 2, maxLength: 200 } } } } } }
+      responses: { "200": { description: OK }, "401": { $ref: "#/components/responses/Err", description: REAUTH_REQUIRED }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err", description: VERSION_CONFLICT / LAST_OWNER_PROTECTED } }
+  /admin/staff/{id}/suspension:
+    post: { summary: 停用/恢复工作人员, security: [{ session: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/account-invitations:
+    post: { summary: 观众账号邀请（user.invite）, security: [{ session: [] }], parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }], responses: { "201": { description: OK } } }
+  /admin/series:
+    get: { summary: 作品目录（按范围过滤）, security: [{ session: [] }], responses: { "200": { description: OK } } }
+    post: { summary: 新建作品（需全站 content.draft.write）, security: [{ session: [] }], responses: { "201": { description: OK }, "403": { $ref: "#/components/responses/Err" } } }
+  /admin/audit-events:
+    get:
+      summary: 操作审计（audit.read；own 模式只看本人）
+      security: [{ session: [] }]
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+        - { name: action, in: query, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  # ── 阶段 B ────────────────────────────────────────────────
+  /home:
+    get: { summary: 首页（登录用户；主推作品、最近更新、继续观看）, security: [{ session: [] }], responses: { "200": { description: OK }, "401": { $ref: "#/components/responses/Err" } } }
+  /series/by-slug/{slug}:
+    get: { summary: 可见作品详情, parameters: [{ name: slug, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/Err" } } }
+  /series/{id}/episodes:
+    get: { summary: 已发布集数, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /episodes/{id}:
+    get: { summary: 单集（content 映射、前后集、个人进度）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "404": { $ref: "#/components/responses/Err" } } }
+  /playback/sessions:
+    post: { summary: 建立播放会话（返回会话路径清单与实际保护模式，设置 60 秒播放 Cookie）, security: [{ session: [] }], responses: { "201": { description: OK }, "403": { $ref: "#/components/responses/Err", description: ENTITLEMENT_REQUIRED }, "404": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err", description: MEDIA_NOT_READY / PROTECTION_UNAVAILABLE } } }
+  /playback/sessions/{id}/refresh:
+    post: { summary: 续签（重新核验发布状态与权益）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /playback/sessions/{id}:
+    delete: { summary: 结束会话, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /me/progress/{content_id}:
+    put: { summary: 保存进度（会话内序号去重，不超过真实时长）, parameters: [{ name: content_id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /me/progress:
+    get: { summary: 继续观看列表, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /uploads:
+    post: { summary: 建立官方影片上传（服务端决定 key，返回分片大小与数量）, security: [{ session: [] }], responses: { "201": { description: OK }, "413": { $ref: "#/components/responses/Err" } } }
+  /uploads/{id}:
+    get: { summary: 上传状态与缺失分片, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+    delete: { summary: 取消上传（abort multipart）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /uploads/{id}/parts/{n}:
+    put: { summary: 上传分片（application/octet-stream，Content-Length 必须等于该分片大小）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: n, in: path, required: true, schema: { type: integer } }], security: [{ session: [] }], responses: { "200": { description: etag } } }
+  /uploads/{id}/complete:
+    post: { summary: 完成上传：核对对象大小与真实格式，建立资产与处理任务, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "415": { $ref: "#/components/responses/Err" } } }
+  /admin/series/{id}:
+    get: { summary: 作品详情与内容列表, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+    patch: { summary: 修改作品信息（可见性需发布权）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/contents:
+    post: { summary: 新建官方正片/幕后内容（建立 content、首个版本与集数）, security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /admin/contents/{id}:
+    get: { summary: 内容详情（版本、审核记录、发布任务、影片与处理状态、当前用户权限）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/contents/{id}/revisions:
+    post: { summary: 基于已有版本建立新草稿, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "201": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/contents/{id}/revisions/{revision_id}:
+    patch: { summary: 编辑草稿（expected_version）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: revision_id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/contents/{id}/submit:
+    post: { summary: 送审（幂等；检查影片就绪、权利与 AI 声明）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/IdempotencyKey" }], security: [{ session: [] }], responses: { "200": { description: OK }, "422": { $ref: "#/components/responses/Err" } } }
+  /admin/reviews:
+    get: { summary: 审核队列（按范围）, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/revisions/{id}/reviews:
+    post: { summary: 审核（防自审；单人模式标记；绑定内容摘要）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/revisions/{id}/preview-sessions:
+    post: { summary: 审核预览播放会话, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /admin/media-versions/{id}/preview-sessions:
+    post: { summary: 媒体版本预览播放会话, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /admin/contents/{id}/publications:
+    post: { summary: 立即发布或排程（幂等；执行时复核）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/IdempotencyKey" }], security: [{ session: [] }], responses: { "201": { description: OK }, "409": { $ref: "#/components/responses/Err" } } }
+  /admin/publication-jobs/{id}:
+    delete: { summary: 取消排程, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/contents/{id}/suspensions:
+    post: { summary: 下架（撤销播放会话、取消排程）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/operation-modes:
+    get: { summary: 运营模式, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/operation-modes/single-operator:
+    patch: { summary: 开关单人运营模式（仅站主、近期验证、原因）, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/media/jobs:
+    get: { summary: 处理任务列表, security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/media/{asset_id}/jobs:
+    post: { summary: 重新处理（新任务、新版本，不覆盖旧输出）, parameters: [{ name: asset_id, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/IdempotencyKey" }], security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /admin/media/jobs/{id}/cancel:
+    post: { summary: 取消任务, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /admin/media/processing-credentials:
+    get: { summary: 处理凭证列表, security: [{ session: [] }], responses: { "200": { description: OK } } }
+    post: { summary: 生成处理凭证（令牌只返回一次；近期验证）, security: [{ session: [] }], responses: { "201": { description: OK } } }
+  /admin/media/processing-credentials/{id}:
+    delete: { summary: 撤销凭证（领取中的任务退回队列）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], security: [{ session: [] }], responses: { "200": { description: OK } } }
+  /internal/media/jobs/claim:
+    post: { summary: 处理工具领取任务（Bearer 处理凭证；原子领取；15 分钟租约）, responses: { "200": { description: "job 或 null" }, "401": { $ref: "#/components/responses/Err" } } }
+  /internal/media/jobs/{id}/heartbeat:
+    post: { summary: 续租与上报真实进度, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /internal/media/jobs/{id}/source:
+    get: { summary: 下载该任务的隔离源文件（支持 Range）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: 字节流 } } }
+  /internal/media/jobs/{id}/outputs:
+    post: { summary: 登记输出清单（≤900 文件；建立新媒体版本）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "201": { description: OK } } }
+  /internal/media/jobs/{id}/files/{relative_path}:
+    put: { summary: 上传单个衍生文件（≤32 MiB；核对大小与 SHA-256）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: relative_path, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK }, "422": { $ref: "#/components/responses/Err" } } }
+  /internal/media/jobs/{id}/complete:
+    post: { summary: 提交完成；服务端核验全部对象与清单引用后设为 ready, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK }, "422": { $ref: "#/components/responses/Err" } } }
+  /internal/media/jobs/{id}/fail:
+    post: { summary: 上报失败（可重试则退回队列）, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+# 媒体字节路由（不在 /api/v1 下）：GET/HEAD /media/sessions/{sessionId}/r/{relative_path}
+#   需该会话路径的播放 Cookie；仅返回会话绑定媒体版本内已登记资源；支持单范围 206、416；清单 no-store、分片 private,max-age=60。

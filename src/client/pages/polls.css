@@ -1,0 +1,127 @@
+/* 投票系统 + 客服反馈 + 站内附件（站主 2026-11-28） */
+.linklike { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+
+/* ── 站内附件 ── */
+.site-media-picker { display: grid; gap: var(--s2); }
+.site-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--s2); }
+.site-media-tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--raised); border: 1px solid var(--line); padding: 0; cursor: pointer; }
+.site-media-tile img, .site-media-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.site-media-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer; line-height: 1; }
+.site-media-badge { position: absolute; left: 4px; bottom: 4px; font-size: 11px; padding: 1px 6px; border-radius: 99px; background: rgb(0 0 0 / .6); color: #fff; }
+.site-media-add { aspect-ratio: 1; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+.site-media-add:disabled { opacity: .6; cursor: progress; }
+.site-media-gallery { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.site-media-video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; }
+
+/* ── 客服 ── */
+.support-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); width: 100%; }
+.support-row .badge-count { margin-left: 6px; }
+.support-msg.staff { border-color: var(--accent); background: var(--cp-soft); }
+.support-admin { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: var(--s4); align-items: start; }
+.support-admin .ticket-list { display: grid; gap: 6px; max-height: 75vh; overflow: auto; }
+.support-admin .ticket-item { display: grid; gap: 2px; text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; color: inherit; font: inherit; }
+.support-admin .ticket-item.on { border-color: var(--accent); box-shadow: var(--glow); }
+@media (max-width: 860px) { .support-admin { grid-template-columns: 1fr; } }
+
+/* ── 投票卡片 ── */
+.poll-widget { display: grid; gap: var(--s3); }
+.poll-cover { width: calc(100% + 2 * var(--s4)); margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) 0; max-height: 280px; object-fit: cover; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.poll-head { display: grid; gap: 6px; }
+.poll-title { margin: 0; }
+.poll-desc { margin: 0; white-space: pre-wrap; }
+.poll-reward { color: var(--warn); }
+.poll-options { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.poll-options.grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.poll-opt { border: 1px solid var(--line); border-radius: 12px; background: var(--raised); overflow: hidden; display: grid; align-content: start; transition: border-color .15s, box-shadow .15s; }
+.poll-options.list .poll-opt { grid-template-columns: auto 1fr; align-items: center; }
+.poll-opt.chosen { border-color: var(--accent); box-shadow: var(--glow); }
+.poll-opt.voted { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.poll-opt.top1 { border-color: #f7c948; }
+.poll-opt.top2 { border-color: #c9d1db; }
+.poll-opt.top3 { border-color: #d39a6a; }
+.poll-opt-cover { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border: 0; padding: 0; background: var(--surface); cursor: zoom-in; overflow: hidden; }
+.poll-options.list .poll-opt-cover { width: 72px; aspect-ratio: 1; }
+.poll-opt-cover img, .poll-opt-cover video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.poll-play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; color: #fff; text-shadow: 0 2px 10px rgb(0 0 0 / .6); pointer-events: none; }
+.poll-count { position: absolute; right: 6px; bottom: 6px; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgb(0 0 0 / .6); color: #fff; }
+.poll-opt-body { display: grid; gap: 6px; padding: 10px; }
+.poll-opt-main { display: flex; gap: 8px; align-items: center; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.poll-opt-main:disabled { cursor: default; }
+.poll-check { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--accent); display: grid; place-items: center; font-size: 12px; color: var(--on-accent); }
+.poll-check.multi { border-radius: 5px; }
+.poll-opt.chosen .poll-check { background: var(--accent); }
+.poll-opt-label { min-width: 0; overflow-wrap: anywhere; }
+.poll-rank { color: var(--muted); font-weight: 500; margin-right: 6px; font-size: 12px; }
+.poll-opt-more { font-size: 12px; color: var(--muted); }
+.poll-bar { position: relative; height: 22px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.poll-bar span { position: absolute; inset: 0 auto 0 0; background: var(--cp); opacity: .55; border-radius: 99px; transition: width .4s; }
+.poll-bar em { position: relative; font-style: normal; font-size: 12px; line-height: 22px; padding: 0 8px; }
+.poll-mine { color: var(--accent); }
+.poll-steppers { display: flex; flex-wrap: wrap; gap: 6px; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 4px; }
+.stepper button { border: 0; background: var(--soft); color: var(--accent); border-radius: 99px; min-width: 24px; height: 24px; padding: 0 8px; cursor: pointer; font: inherit; }
+.stepper.paid { border-color: var(--warn); }
+.stepper.paid button { background: var(--warn-bg); color: var(--warn); }
+.poll-foot { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.poll-hidden-note { text-align: center; margin: 0; }
+.poll-noms { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.poll-nom-form { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.poll-podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); }
+.poll-podium > div { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--cp-soft); }
+.poll-content-link { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: var(--raised); color: inherit; text-decoration: none; margin-top: var(--s2); }
+.poll-content-link img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.poll-modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgb(0 0 0 / .6); display: grid; place-items: center; padding: var(--s4); }
+.poll-modal { width: min(640px, 100%); max-height: 88vh; overflow: auto; display: grid; gap: var(--s2); }
+
+/* ── 列表卡片 ── */
+.poll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s3); }
+.poll-card { display: grid; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.poll-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.poll-card.phase-ended, .poll-card.phase-settled { opacity: .85; }
+.poll-card-art { position: relative; aspect-ratio: 16 / 9; background: var(--cp-soft); }
+.poll-card-art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.poll-card-art .tag { position: absolute; left: 8px; top: 8px; }
+.poll-card-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); height: 100%; gap: 2px; }
+.poll-card-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.poll-card-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.poll-strip { display: grid; gap: var(--s2); margin: var(--s3) 0; }
+.poll-strip-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 300px); gap: var(--s3); overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.poll-strip-row > * { scroll-snap-align: start; }
+
+/* ── 发帖附投票 ── */
+.post-poll-builder { display: grid; gap: var(--s2); border: 1px dashed var(--line); border-radius: 12px; padding: var(--s3); }
+.post-poll-builder .opt-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
+.post-poll-builder .opt-row img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+
+/* ── 后台 ── */
+.poll-admin-opts { display: grid; gap: var(--s2); }
+.poll-admin-opt { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--s3); align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.poll-admin-opt img, .poll-admin-opt video { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--raised); }
+.poll-admin-opt.pending { border-color: var(--warn); }
+.poll-admin-opt.rejected { opacity: .55; }
+.poll-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s3); }
+.poll-form-grid .field { margin: 0; }
+.check-row { display: flex; gap: 8px; align-items: center; }
+
+/* ── 2026-11-28 第二版：图标与后台排版 ── */
+.ui-ico { display: inline-block; vertical-align: -0.2em; flex: none; }
+.btn-ico { display: inline-flex; align-items: center; gap: 6px; }
+.poll-title-ico, .poll-strip-title .ui-ico, .poll-sec-title .ui-ico { color: var(--accent); }
+.poll-strip-title { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.poll-reward { display: inline-flex; align-items: center; gap: 6px; }
+.podium-name { display: inline-flex; align-items: center; gap: 6px; }
+.poll-play .ui-ico { filter: drop-shadow(0 2px 6px rgb(0 0 0 / .6)); }
+.poll-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--s4); align-items: start; }
+.poll-settings > .card + .card { margin-top: 0; }
+.poll-sec.wide, .poll-settings > .alert, .poll-savebar { grid-column: 1 / -1; }
+.poll-sec-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.poll-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -6px 20px rgb(0 0 0 / .18); }
+.poll-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); align-self: flex-start; flex-wrap: wrap; }
+.poll-tabs .btn { border-radius: 999px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.poll-list-table { width: 100%; border-collapse: collapse; }
+.poll-list-table th, .poll-list-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.poll-list-table tbody tr:hover { background: var(--raised); }
+.poll-list-table tr:last-child td { border-bottom: 0; }
+.poll-form-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.poll-admin-opt { grid-template-columns: 64px minmax(0, 1fr) auto; }

@@ -1,0 +1,21 @@
+# 复制为 .dev.vars 后用于本机开发；只写变量名和无敏感占位，真实值不得提交。
+# staging / production 使用 `wrangler secret put <NAME> --env staging|production` 写入。
+# 生成随机值示例：node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+
+# ── 必需 ───────────────────────────────────────────────
+# 会话与内部令牌 HMAC 密钥（32 字节以上随机值）
+SESSION_SIGNING_KEY=<随机值>
+# 管理员 TOTP 密钥加密用 AES-256-GCM 密钥（32 字节，base64url）
+MFA_ENCRYPTION_KEY=<随机32字节base64url>
+# 播放 Cookie 签名密钥（当前版本）
+PLAYBACK_SIGNING_KEY_CURRENT=<随机值>
+
+# ── 选配 ───────────────────────────────────────────────
+# 轮换期间短期保留的上一版本播放签名密钥
+PLAYBACK_SIGNING_KEY_PREVIOUS=
+# R2 S3 兼容凭证：仅用于服务端签发限权直传 URL；作用域限定到对应环境 bucket
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+# 第三方回调验签 secret（未接入时留空，后台显示“未配置”）
+PAYMENT_WEBHOOK_SECRET=
